@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Mini Product Gallery — 3 Cards</title>
+  <meta name="description" content="3-card product gallery with hover effects, theme toggle, and fade-in animations."/>
+  <style>
+    /* ========== Design tokens ========== */
+    :root{
+      --bg: #f7f8fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --accent: 220 90% 62%; /* HSL base for accent (blue) */
+      --glass: rgba(255,255,255,0.6);
+      --radius: 14px;
+      --shadow-soft: 0 8px 28px rgba(16,24,40,0.06);
+      --shadow-strong: 0 18px 40px rgba(16,24,40,0.12);
+      --transition: 240ms cubic-bezier(.2,.8,.2,1);
+    }
+
+    /* Dark theme overrides */
+    .dark {
+      --bg: #0b1220;
+      --card: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+      --text: #e6eef8;
+      --muted: #9aa7bd;
+      --glass: rgba(255,255,255,0.04);
+      --shadow-soft: 0 8px 28px rgba(2,6,23,0.6);
+      --shadow-strong: 0 18px 40px rgba(2,6,23,0.7);
+    }
+
+    /* Reset & layout */
+    * { box-sizing: border-box; }
+    html,body{height:100%;}
+    body{
+      margin:0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: linear-gradient(180deg, var(--bg), color-mix(in srgb, var(--bg) 94%, white 6%));
+      color:var(--text);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:36px;
+    }
+
+    .container{
+      width:min(1100px, 96%);
+      display:flex;
+      flex-direction:column;
+      gap:28px;
+    }
+
+    /* Header */
+    .header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+    }
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:12px;
+    }
+    .logo{
+      width:44px;height:44px;border-radius:10px;
+      background:linear-gradient(135deg, hsl(var(--accent) / 1), color-mix(in srgb, hsl(var(--accent) / 1) 60%, white 40%));
+      box-shadow: var(--shadow-soft);
+      display:grid;place-items:center;color:white;font-weight:700;
+      font-family: 'Playfair Display', serif;
+    }
+    h1{font-size:18px;margin:0;font-weight:700}
+    p.lead{margin:0;color:var(--muted);font-size:14px}
+
+    /* Theme & cart controls */
+    .controls{display:flex;gap:12px;align-items:center}
+    .icon-btn{
+      background:var(--card);
+      border:1px solid rgba(0,0,0,0.04);
+      padding:8px;border-radius:10px;
+      display:inline-grid;place-items:center;
+      box-shadow:var(--shadow-soft);
+      transition:transform var(--transition), box-shadow var(--transition), background var(--transition);
+      cursor:pointer;
+      min-width:44px;
+      min-height:44px;
+    }
+    .icon-btn:active{transform:translateY(1px)}
+    .icon-btn svg{width:20px;height:20px;display:block;fill:currentColor;color:var(--text)}
+    .theme-toggle[aria-pressed="true"]{outline:2px solid color-mix(in srgb, hsl(var(--accent) / 1) 40%, transparent 60%);}
+
+    /* Gallery */
+    .gallery{
+      display:grid;
+      grid-template-columns:repeat(3, 1fr);
+      gap:20px;
+    }
+    @media (max-width:880px){
+      .gallery{grid-template-columns:repeat(2,1fr)}
+    }
+    @media (max-width:560px){
+      .gallery{grid-template-columns:1fr}
+    }
+
+    /* Card */
+    .card{
+      border-radius:var(--radius);
+      background:var(--card);
+      padding:18px;
+      box-shadow:var(--shadow-soft);
+      transition: transform var(--transition), box-shadow var(--transition);
+      transform-origin:center;
+      overflow:hidden;
+      position:relative;
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+      border:1px solid rgba(0,0,0,0.04);
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      opacity:0;
+      transform:translateY(10px) scale(.995);
+      animation: fadeInUp .6s cubic-bezier(.2,.9,.3,1) forwards;
+    }
+
+    /* stagger delays */
+    .card:nth-child(1){animation-delay: 0.06s}
+    .card:nth-child(2){animation-delay: 0.18s}
+    .card:nth-child(3){animation-delay: 0.30s}
+
+    @keyframes fadeInUp{
+      to{opacity:1;transform:none}
+    }
+
+    .media{
+      height:180px;border-radius:12px;overflow:hidden;display:block;background:#efefef;
+      display:grid;place-items:center;
+    }
+    .media img{width:100%;height:100%;object-fit:cover;display:block}
+
+    .meta{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .title{font-weight:700;font-size:16px}
+    .price{font-weight:700;color:hsl(var(--accent));font-size:16px}
+
+    .desc{font-size:13px;color:var(--muted);min-height:40px}
+
+    /* Hover effects: lift + reveal actions */
+    .card:hover{
+      transform:translateY(-8px) scale(1.01);
+      box-shadow:var(--shadow-strong);
+    }
+    .actions{
+      display:flex;gap:10px;margin-top:auto;
+      opacity:0;transform:translateY(6px);
+      transition:opacity var(--transition) ease, transform var(--transition) ease;
+    }
+    .card:hover .actions{opacity:1;transform:none}
+
+    .btn{
+      padding:10px 12px;border-radius:10px;border:0;font-weight:700;cursor:pointer;
+      transition:transform var(--transition), box-shadow var(--transition);
+      background: color-mix(in srgb, rgb(45, 12, 181) 95%, hsl(var(--accent)) 5%);
+      color:var(--text);
+      box-shadow:0 6px 18px rgba(16,24,40,0.06);
+    }
+    .btn.primary{
+      background: linear-gradient(90deg, hsl(var(--accent)), color-mix(in srgb, hsl(var(--accent)) 70%, white 30%));
+      color:white;
+      box-shadow: var(--shadow-strong);
+    }
+    .btn:active{transform:translateY(1px)}
+    .badge{
+      font-size:12px;padding:6px 8px;border-radius:999px;background:rgba(0,0,0,0.04);color:var(--muted);
+    }
+
+    /* small footer note */
+    .note{font-size:13px;color:var(--muted);text-align:center;margin-top:6px}
+
+    /* utility */
+    .row{display:flex;gap:12px;align-items:center}
+  </style>
+</head>
+<body>
+  <div class="container" id="app">
+    <header class="header" aria-label="Top bar">
+      <div class="brand" title="Mini shop">
+        <div class="logo" aria-hidden="true">M</div>
+        <div>
+          <h1>Mini Shop</h1>
+          <p class="lead">Small demo store • HTML • CSS • JS</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="icon-btn" id="cartBtn" aria-label="Open cart">
+          <!-- simple cart icon -->
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h-2l-1 2h2l1-2zm0 0h10l1.5 6H8.5L7 4zm0 0M7 10v8a1 1 0 001 1h8a1 1 0 001-1v-8" stroke="none"/></svg>
+        </button>
+
+        <button class="icon-btn theme-toggle" id="themeToggle" aria-pressed="false" title="Toggle theme" aria-label="Toggle light and dark theme">
+          <!-- sun / moon — will be swapped by JS -->
+          <svg id="themeIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4M12 6a6 6 0 100 12 6 6 0 000-12z" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Gallery -->
+    <main>
+      <section class="gallery" aria-label="Product gallery">
+        <!-- Card 1 -->
+        <article class="card" data-id="1">
+          <a class="media" href="#" tabindex="-1" aria-hidden="true">
+            <img src="https://images.unsplash.com/photo-1562183241-b937e95585b6?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8M3x8cnVubmluZyUyMHNob2VzfGVufDB8fDB8fHww" alt="White running shoes on table">
+          </a>
+          <div class="meta">
+            <div class="title">Nimbus Runner</div>
+            <div class="price">$89</div>
+          </div>
+          <div class="desc">Lightweight running shoes with breathable mesh and responsive foam midsole.</div>
+          <div class="row">
+            <div class="badge">In stock</div>
+            <div style="flex:1"></div>
+          </div>
+          <div class="actions" aria-hidden="true">
+            <button class="btn" data-action="quickview">Quick view</button>
+            <button class="btn primary" data-action="add">Add to cart</button>
+          </div>
+        </article>
+
+        <!-- Card 2 -->
+        <article class="card" data-id="2">
+          <a class="media" href="#" tabindex="-1" aria-hidden="true">
+            <img src="https://plus.unsplash.com/premium_photo-1679513691474-73102089c117?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NXx8d2lyZWxlc3MlMjBoZWFkcGhvbmVzfGVufDB8fDB8fHww" alt="Wireless headphones on table">
+          </a>
+          <div class="meta">
+            <div class="title">Solace Headphones</div>
+            <div class="price">$129</div>
+          </div>
+          <div class="desc">Over-ear headphones with active noise-cancellation and long battery life.</div>
+          <div class="row">
+            <div class="badge">Limited</div>
+            <div style="flex:1"></div>
+          </div>
+          <div class="actions" aria-hidden="true">
+            <button class="btn" data-action="quickview">Quick view</button>
+            <button class="btn primary" data-action="add">Add to cart</button>
+          </div>
+        </article>
+
+        <!-- Card 3 -->
+        <article class="card" data-id="3">
+          <a class="media" href="#" tabindex="-1" aria-hidden="true">
+            <img src="https://images.unsplash.com/photo-1651735060117-db464f215a6c?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Nnx8bGVhdGhlciUyMHdhdGNofGVufDB8fDB8fHww" alt="Classic wristwatch on wood">
+          </a>
+          <div class="meta">
+            <div class="title">Aurum Watch</div>
+            <div class="price">$199</div>
+          </div>
+          <div class="desc">Minimalist automatic watch with sapphire crystal and leather strap.</div>
+          <div class="row">
+            <div class="badge">Preorder</div>
+            <div style="flex:1"></div>
+          </div>
+          <div class="actions" aria-hidden="true">
+            <button class="btn" data-action="quickview">Quick view</button>
+            <button class="btn primary" data-action="add">Add to cart</button>
+          </div>
+        </article>
+      </section>
+
+      <div class="note">Hover a card to reveal actions. Theme toggles persist between visits.</div>
+    </main>
+  </div>
+
+  <script>
+    // ===== Theme toggle (persist in localStorage) =====
+    (function(){
+      const root = document.documentElement;
+      const body = document.body;
+      const toggle = document.getElementById('themeToggle');
+      const icon = document.getElementById('themeIcon');
+
+      const setIcon = (dark) => {
+        // sun icon for light, moon for dark
+        icon.innerHTML = dark
+          ? '<path d=\"M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z\" />' // moon
+          : '<path d=\"M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4M12 6a6 6 0 100 12 6 6 0 000-12z\" />'; // sun
+      }
+
+      const apply = (dark) => {
+        if(dark){
+          document.documentElement.classList.add('dark');
+          toggle.setAttribute('aria-pressed','true');
+        } else {
+          document.documentElement.classList.remove('dark');
+          toggle.setAttribute('aria-pressed','false');
+        }
+        setIcon(dark);
+      }
+
+      // load saved preference or system
+      const saved = localStorage.getItem('mini-gallery-theme');
+      if(saved !== null){
+        apply(saved === 'dark');
+      } else {
+        // respect prefers-color-scheme
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        apply(prefersDark);
+      }
+
+      toggle.addEventListener('click', ()=>{
+        const isDark = document.documentElement.classList.toggle('dark');
+        toggle.setAttribute('aria-pressed', String(isDark));
+        localStorage.setItem('mini-gallery-theme', isDark ? 'dark' : 'light');
+        setIcon(isDark);
+      });
+    })();
+
+    // ===== Simple "Add to cart" & Quick view behaviors =====
+    (function(){
+      const container = document.getElementById('app');
+
+      container.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action]');
+        if(!btn) return;
+        const action = btn.getAttribute('data-action');
+        const card = btn.closest('.card');
+        const id = card?.getAttribute('data-id');
+
+        if(action === 'add'){
+          // simple feedback: animate button and show mini toast
+          btn.animate([{ transform: 'translateY(-2px)' }, { transform: 'none' }], { duration: 220, easing: 'ease' });
+          showToast(`Added item #${id} to cart`);
+        }
+
+        if(action === 'quickview'){
+          showToast(`Quick view opened for item #${id}`);
+        }
+      });
+
+      // simple toast
+      function showToast(text){
+        const t = document.createElement('div');
+        t.textContent = text;
+        Object.assign(t.style, {
+          position:'fixed',
+          right:'20px',
+          bottom:'20px',
+          background:'rgba(0,0,0,0.8)',
+          color:'white',
+          padding:'10px 14px',
+          borderRadius:'10px',
+          zIndex:9999,
+          opacity:0,
+          transform:'translateY(8px)',
+        });
+        document.body.appendChild(t);
+        requestAnimationFrame(()=> {
+          t.style.transition = '200ms ease';
+          t.style.opacity = '1';
+          t.style.transform = 'translateY(0)';
+        });
+        setTimeout(()=> {
+          t.style.opacity = '0';
+          t.style.transform = 'translateY(8px)';
+          setTimeout(()=> t.remove(), 280);
+        }, 1500);
+      }
+    })();
+
+    // ===== Accessibility: keyboard reveal for actions (focus) =====
+    (function(){
+      const cards = document.querySelectorAll('.card');
+      cards.forEach(card => {
+        card.addEventListener('focusin', () => {
+          card.classList.add('focused');
+          const actions = card.querySelector('.actions');
+          if(actions) actions.style.opacity = '1';
+        });
+        card.addEventListener('focusout', () => {
+          const actions = card.querySelector('.actions');
+          if(actions) actions.style.opacity = '';
+          card.classList.remove('focused');
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
